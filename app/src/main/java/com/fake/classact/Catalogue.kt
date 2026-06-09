@@ -1,9 +1,10 @@
 package com.fake.classact
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.ArrayAdapter
 import android.widget.Button
-import android.widget.Spinner
+import android.widget.ListView
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -22,36 +23,43 @@ class Catalogue : AppCompatActivity() {
             insets
         }
 
-        val spnProducts = findViewById<Spinner>(R.id.spnProducts)
-        val btnShowDetails = findViewById<Button>(R.id.btnShowDetails)
-        val txtDetails = findViewById<TextView>(R.id.txtDetails)
+        val lstProducts = findViewById<ListView>(R.id.lstProducts)
         val btnCalculate = findViewById<Button>(R.id.btnCalculate)
         val txtAverage = findViewById<TextView>(R.id.txtAverage)
 
         val productNames = intent.getStringArrayExtra("productNames") ?: arrayOf()
         val productPrices = intent.getDoubleArrayExtra("productPrices") ?: doubleArrayOf()
 
-        // Setting up the Spinner
-        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, productNames)
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        spnProducts.adapter = adapter
+        val adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, productNames)
+        lstProducts.adapter = adapter
 
-        // Show individual product details
-        btnShowDetails.setOnClickListener {
-            val index = spnProducts.selectedItemPosition
-            val name = productNames[index]
-            val price = productPrices[index]
-            txtDetails.text = "Product: $name \nPrice: R$price"
+        lstProducts.setOnItemClickListener { _, _, position, _ ->
+            val name = productNames[position]
+            val price = productPrices[position]
+
+            val intent = Intent(this, ProductDetailActivity::class.java)
+            intent.putExtra("selectedName", name)
+            intent.putExtra("selectedPrice", price)
+            startActivity(intent)
         }
 
-        // Calculate and display average
         btnCalculate.setOnClickListener {
-            var sum = 0.0
-            for (price in productPrices) {
-                sum += price
-            }
-            val average = sum / productPrices.size
+            val average = if (productPrices.isNotEmpty()) calcAverage(productPrices.size) else 0.0
             txtAverage.text = "Average Price: R${String.format("%.2f", average)}"
         }
+    }
+
+    private fun calcTotal(): Double{
+        val productPrices = intent.getDoubleArrayExtra("productPrices") ?: doubleArrayOf()
+
+        var sum = 0.0
+        for (price in productPrices) {
+            sum += price
+        }
+        return sum
+    }
+
+    private fun calcAverage(size: Int): Double{
+        return calcTotal() / size
     }
 }
